@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Review Mistakes — Study Boss</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-page="review">
+
+  <header class="top-bar">
+    <a href="index.html" class="logo">STUDY BOSS</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="upload.html">Upload</a>
+      <a href="review.html" class="active">Review</a>
+      <a href="online.html">Online</a>
+      <a href="login.html" id="nav-account-link">Login</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+
+    <section class="pixel-panel">
+      <h1>REVIEW MISTAKES</h1>
+      <p class="muted">Questions you've answered incorrectly are saved here so you can study them again.</p>
+      <div class="btn-row">
+        <button class="pixel-btn danger" id="clear-all-btn">CLEAR ALL</button>
+      </div>
+    </section>
+
+    <section id="mistakes-list"></section>
+
+  </main>
+
+  <footer class="site-footer">
+    Study Boss &mdash; a rule-based, no-AI study game.
+  </footer>
+
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    const mistakesList = document.getElementById("mistakes-list");
+    const clearAllBtn = document.getElementById("clear-all-btn");
+
+    function render() {
+      const mistakes = StudyBossStorage.getMistakes();
+      mistakesList.innerHTML = "";
+
+      if (mistakes.length === 0) {
+        mistakesList.innerHTML = '<div class="pixel-panel text-center muted">No mistakes saved yet. Great job!</div>';
+        return;
+      }
+
+      mistakes.forEach((m, index) => {
+        const card = document.createElement("div");
+        card.className = "pixel-panel tight mistake-card";
+        card.innerHTML = `
+          <div><strong>Q:</strong> ${escapeHtml(m.question)}</div>
+          <div class="meta">Your answer: ${escapeHtml(m.userAnswer)}</div>
+          <div class="meta">Correct answer: ${escapeHtml(m.correctAnswer)}</div>
+          <div class="meta">Type: ${escapeHtml(m.type)} | Source: ${escapeHtml(m.source || "Unknown")}</div>
+          <div class="btn-row">
+            <button class="pixel-btn secondary delete-btn" data-index="${index}">DELETE</button>
+          </div>
+        `;
+        mistakesList.appendChild(card);
+      });
+
+      Array.from(document.querySelectorAll(".delete-btn")).forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = parseInt(btn.dataset.index, 10);
+          StudyBossStorage.deleteMistake(idx);
+          render();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str === undefined || str === null ? "" : str;
+      return div.innerHTML;
+    }
+
+    clearAllBtn.addEventListener("click", () => {
+      if (confirm("Are you sure you want to clear ALL saved mistakes? This cannot be undone.")) {
+        StudyBossStorage.clearMistakes();
+        render();
+      }
+    });
+
+    render();
+  </script>
+  <script src="js/authNav.js"></script>
+</body>
+</html>

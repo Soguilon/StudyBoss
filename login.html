@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Account — Study Boss</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-page="login">
+
+  <header class="top-bar">
+    <a href="index.html" class="logo">STUDY BOSS</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="upload.html">Upload</a>
+      <a href="review.html">Review</a>
+      <a href="online.html">Online</a>
+      <a href="login.html" class="active" id="nav-account-link">Login</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+
+    <section class="pixel-panel hidden" id="logged-in-panel">
+      <h1>MY ACCOUNT</h1>
+      <p class="muted">Logged in as <strong id="logged-in-name"></strong></p>
+      <button class="pixel-btn full" id="logout-btn">LOG OUT</button>
+    </section>
+
+    <section class="pixel-panel hidden" id="auth-panel">
+      <h1 id="auth-title">LOGIN</h1>
+
+      <div id="login-form">
+        <label>Username</label>
+        <input type="text" id="login-username" placeholder="Username">
+        <label style="margin-top:10px;">Password</label>
+        <input type="password" id="login-password" placeholder="Password">
+        <button class="pixel-btn full" id="login-btn" style="margin-top:14px;">LOG IN</button>
+        <div id="login-status"></div>
+        <p class="muted text-center" style="margin-top:14px;">
+          No account? <a href="#" id="show-register">Register here</a>
+        </p>
+      </div>
+
+      <div id="register-form" class="hidden">
+        <label>Username</label>
+        <input type="text" id="reg-username" placeholder="Choose a username">
+        <label style="margin-top:10px;">Display Name (optional)</label>
+        <input type="text" id="reg-displayname" placeholder="How others see you">
+        <label style="margin-top:10px;">Password</label>
+        <input type="password" id="reg-password" placeholder="Choose a password">
+        <button class="pixel-btn full" id="register-btn" style="margin-top:14px;">CREATE ACCOUNT</button>
+        <div id="register-status"></div>
+        <p class="muted text-center" style="margin-top:14px;">
+          Already have an account? <a href="#" id="show-login">Log in here</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="pixel-panel" id="account-hero-panel">
+      <h2>Your Hero</h2>
+      <div class="hero-preview-wrap">
+        <div class="hero-preview" id="hero-preview"></div>
+      </div>
+
+      <div class="customize-group">
+        <h4>GENDER</h4>
+        <div class="swatch-row" id="gender-swatches"></div>
+      </div>
+      <div class="customize-group">
+        <h4>SKIN TONE</h4>
+        <div class="swatch-row" id="skin-swatches"></div>
+      </div>
+      <div class="customize-group">
+        <h4>OUTFIT COLOR</h4>
+        <div class="swatch-row" id="outfit-swatches"></div>
+      </div>
+      <div class="customize-group">
+        <h4>HAIR STYLE</h4>
+        <div class="swatch-row" id="hairstyle-swatches"></div>
+      </div>
+      <div class="customize-group">
+        <h4>HAIR COLOR</h4>
+        <div class="swatch-row" id="haircolor-swatches"></div>
+      </div>
+      <button class="pixel-btn full" id="save-hero-btn">SAVE HERO</button>
+      <p class="muted" id="hero-save-note" style="margin-top:8px;"></p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    Study Boss &mdash; a rule-based, no-AI study game.
+  </footer>
+
+  <script src="js/storage.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/customize.js"></script>
+  <script src="js/authNav.js"></script>
+  <script>
+    const loggedInPanel = document.getElementById("logged-in-panel");
+    const authPanel = document.getElementById("auth-panel");
+    const loggedInName = document.getElementById("logged-in-name");
+    const loginForm = document.getElementById("login-form");
+    const registerForm = document.getElementById("register-form");
+    const authTitle = document.getElementById("auth-title");
+    const heroSaveNote = document.getElementById("hero-save-note");
+
+    document.getElementById("show-register").addEventListener("click", (e) => {
+      e.preventDefault();
+      loginForm.classList.add("hidden");
+      registerForm.classList.remove("hidden");
+      authTitle.textContent = "REGISTER";
+    });
+    document.getElementById("show-login").addEventListener("click", (e) => {
+      e.preventDefault();
+      registerForm.classList.add("hidden");
+      loginForm.classList.remove("hidden");
+      authTitle.textContent = "LOGIN";
+    });
+
+    function showError(elId, message) {
+      document.getElementById(elId).innerHTML = `<div class="error-box">${message}</div>`;
+    }
+    function showSuccess(elId, message) {
+      document.getElementById(elId).innerHTML = `<div class="success-box">${message}</div>`;
+    }
+
+    async function migrateLocalHeroIfNeeded() {
+      // Non-destructive: only pushes the locally-customized GUEST hero to
+      // the account if the account doesn't already have a saved hero
+      // customization (so a first-time login doesn't wipe out an
+      // existing account hero).
+      const res = await StudyBossAPI.getProfile();
+      if (res.success && res.data && !res.data.heroCustomization) {
+        const localHero = HeroSystem.load("guest");
+        const saveRes = await HeroSystem.saveToAccount(localHero);
+        if (!saveRes.success) {
+          // Non-fatal: the customizer's own load (below) will still show
+          // the correct backend/local state, so just leave a note.
+          heroSaveNote.innerHTML = `<span class="error-box">Could not migrate your local hero to your account (${saveRes.message || saveRes.error}).</span>`;
+        }
+      }
+    }
+
+    async function refreshAuthUI() {
+      if (StudyBossAPI.isLoggedIn()) {
+        const session = StudyBossAPI.getSession();
+        loggedInPanel.classList.remove("hidden");
+        authPanel.classList.add("hidden");
+        loggedInName.textContent = session.displayName || session.username;
+        heroSaveNote.textContent = "Your hero is saved to your account and will follow you to online battles.";
+        await migrateLocalHeroIfNeeded();
+        // customize.js's own init pulls the authoritative hero from the
+        // backend (source of truth) and scopes the cache to this user.
+        if (window.initHeroCustomization) await window.initHeroCustomization();
+      } else {
+        loggedInPanel.classList.add("hidden");
+        authPanel.classList.remove("hidden");
+        heroSaveNote.textContent = "Log in to save this hero to your account for online battles.";
+        if (window.initHeroCustomization) await window.initHeroCustomization();
+      }
+    }
+
+    document.getElementById("login-btn").addEventListener("click", async () => {
+      const username = document.getElementById("login-username").value.trim();
+      const password = document.getElementById("login-password").value;
+      if (!username || !password) {
+        showError("login-status", "Enter your username and password.");
+        return;
+      }
+      const res = await StudyBossAPI.login(username, password);
+      if (res.success) {
+        showSuccess("login-status", "Logged in!");
+        await refreshAuthUI();
+      } else {
+        showError("login-status", res.message || "Login failed.");
+      }
+    });
+
+    document.getElementById("register-btn").addEventListener("click", async () => {
+      const username = document.getElementById("reg-username").value.trim();
+      const displayName = document.getElementById("reg-displayname").value.trim();
+      const password = document.getElementById("reg-password").value;
+      if (!username || !password) {
+        showError("register-status", "Username and password are required.");
+        return;
+      }
+      const res = await StudyBossAPI.register(username, password, displayName);
+      if (res.success) {
+        showSuccess("register-status", "Account created! Logging you in...");
+        const loginRes = await StudyBossAPI.login(username, password);
+        if (loginRes.success) {
+          await refreshAuthUI();
+        }
+      } else {
+        showError("register-status", res.message || "Registration failed.");
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await StudyBossAPI.logout();
+      await refreshAuthUI();
+    });
+
+    refreshAuthUI();
+  </script>
+</body>
+</html>

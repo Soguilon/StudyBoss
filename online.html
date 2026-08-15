@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Battle — Study Boss</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+</head>
+<body data-page="online">
+
+  <header class="top-bar">
+    <a href="index.html" class="logo">STUDY BOSS</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="upload.html">Upload</a>
+      <a href="review.html">Review</a>
+      <a href="online.html" class="active">Online</a>
+      <a href="login.html" id="nav-account-link">Login</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+
+    <!-- Logged out -->
+    <section class="pixel-panel text-center hidden" id="need-login-panel">
+      <h1>ONLINE BATTLE</h1>
+      <p class="muted">You must be logged in to host or join an online battle.</p>
+      <a href="login.html" class="pixel-btn full">LOG IN / REGISTER</a>
+    </section>
+
+    <!-- Choice screen -->
+    <section class="pixel-panel hidden" id="choice-panel">
+      <h1>ONLINE BATTLE</h1>
+      <p class="muted">Two players. Same questions. Fastest correct answer attacks.</p>
+      <div class="mode-toggle-row">
+        <button class="pixel-btn full" id="show-host-btn">HOST BATTLE</button>
+        <button class="pixel-btn full secondary" id="show-join-btn">JOIN BATTLE</button>
+      </div>
+    </section>
+
+    <!-- HOST: upload + exam type -->
+    <section class="pixel-panel hidden" id="host-setup-panel">
+      <h1>HOST BATTLE</h1>
+      <button class="pixel-btn" id="host-back-btn">&larr; BACK</button>
+      <p class="muted" style="margin-top:10px;">Upload your study material. Supported: TXT, PDF, DOCX.</p>
+      <div class="file-input-wrap">
+        <input type="file" id="host-file-input" accept=".txt,.pdf,.docx">
+      </div>
+      <button class="pixel-btn full" id="host-process-btn">PROCESS FILE</button>
+      <div id="host-status-area"></div>
+
+      <div id="host-summary-panel" class="hidden">
+        <h2 style="margin-top:18px;">Select Exam Type</h2>
+        <div class="options-grid" id="host-exam-type-options">
+          <button class="option-btn" data-exam-type="multiple-choice">MULTIPLE CHOICE</button>
+          <button class="option-btn" data-exam-type="identification">IDENTIFICATION</button>
+          <button class="option-btn" data-exam-type="true-false">TRUE / FALSE</button>
+          <button class="option-btn" data-exam-type="mixed">MIXED</button>
+        </div>
+        <div id="host-exam-type-status"></div>
+        <button class="pixel-btn full" id="host-create-room-btn" style="margin-top:14px;">CREATE ROOM</button>
+      </div>
+    </section>
+
+    <!-- HOST: waiting -->
+    <section class="pixel-panel text-center hidden" id="host-waiting-panel">
+      <h2>ROOM CODE</h2>
+      <div class="room-code-display" id="room-code-text">------</div>
+      <p class="muted" id="host-waiting-status">WAITING FOR PLAYER...</p>
+      <p class="muted hidden" id="host-reconnect-note">Reconnecting...</p>
+      <button class="pixel-btn full danger" id="cancel-host-btn">CANCEL HOST</button>
+    </section>
+
+    <!-- JOIN -->
+    <section class="pixel-panel hidden" id="join-panel">
+      <h1>JOIN BATTLE</h1>
+      <button class="pixel-btn" id="join-back-btn">&larr; BACK</button>
+      <p class="muted" style="margin-top:10px;">Enter the room code from the host.</p>
+      <input type="text" id="join-code-input" placeholder="ROOM CODE" maxlength="8" style="text-transform:uppercase;">
+      <button class="pixel-btn full" id="join-submit-btn" style="margin-top:10px;">JOIN</button>
+      <div id="join-status-area"></div>
+    </section>
+
+    <!-- MULTIPLAYER BATTLE -->
+    <section class="hidden" id="mp-battle-panel">
+      <div class="pixel-panel">
+        <div class="vp-box">
+          <div class="combatant">
+            <h3 id="mp-you-name">You</h3>
+            <div class="player-sprite" id="mp-you-sprite"></div>
+            <div class="hp-label"><span>YOUR HP</span><span id="mp-you-hp-text">100/100</span></div>
+            <div class="hp-bar-container"><div class="hp-bar-fill" id="mp-you-hp-bar" style="width:100%"></div></div>
+          </div>
+          <div class="combatant">
+            <h3 id="mp-opp-name">Opponent</h3>
+            <div class="boss-sprite" id="mp-opp-sprite"></div>
+            <div class="hp-label"><span>OPPONENT HP</span><span id="mp-opp-hp-text">100/100</span></div>
+            <div class="hp-bar-container"><div class="hp-bar-fill" id="mp-opp-hp-bar" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pixel-panel question-box">
+        <h3 id="mp-question-progress">Question 1</h3>
+        <p id="mp-question-prompt" style="font-size:19px;"></p>
+
+        <div id="mp-mc-options" class="options-grid hidden"></div>
+
+        <div id="mp-identification-input" class="hidden" style="margin-top:12px;">
+          <input type="text" id="mp-identification-answer" placeholder="Type your answer...">
+          <button class="pixel-btn full" id="mp-submit-identification" style="margin-top:10px;">SUBMIT</button>
+        </div>
+
+        <div id="mp-tf-options" class="options-grid hidden">
+          <button class="option-btn" data-answer="True">TRUE</button>
+          <button class="option-btn" data-answer="False">FALSE</button>
+        </div>
+
+        <div class="feedback-banner" id="mp-feedback-banner"></div>
+        <p class="muted hidden" id="mp-reconnect-note">Reconnecting...</p>
+      </div>
+    </section>
+
+    <!-- MULTIPLAYER RESULT -->
+    <section class="pixel-panel text-center hidden" id="mp-result-panel">
+      <h1 id="mp-result-title">VICTORY!</h1>
+      <p class="muted" id="mp-result-sub"></p>
+      <a href="online.html" class="pixel-btn full" onclick="StudyBossStorage.clearCurrentRoom(); location.reload()">BACK TO ONLINE BATTLE</a>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    Study Boss &mdash; a rule-based, no-AI study game.
+  </footer>
+
+  <script src="js/storage.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/fileHandler.js"></script>
+  <script src="js/textProcessor.js"></script>
+  <script src="js/questionGenerator.js"></script>
+  <script src="js/authNav.js"></script>
+  <script>
+    // ---------- panel helpers ----------
+    const panels = ["need-login-panel", "choice-panel", "host-setup-panel", "host-waiting-panel",
+      "join-panel", "mp-battle-panel", "mp-result-panel"];
+    function showPanel(id) {
+      panels.forEach((p) => document.getElementById(p).classList.toggle("hidden", p !== id));
+    }
+
+    let currentRoomCode = null;
+
+    // ---------- guarded, non-overlapping self-scheduling poller ----------
+    // Never starts a new request while the previous one is still running,
+    // and pauses (without losing its place) while the tab is hidden.
+    function createPoller(fn, intervalMs) {
+      let running = false;
+      let timer = null;
+      let inFlight = false;
+
+      async function tick() {
+        if (!running) return;
+        if (!document.hidden && !inFlight) {
+          inFlight = true;
+          try { await fn(); } catch (e) { /* fn is responsible for its own error handling */ }
+          inFlight = false;
+        }
+        if (running) timer = setTimeout(tick, intervalMs);
+      }
+
+      return {
+        start() {
+          if (running) return;
+          running = true;
+          tick();
+        },
+        stop() {
+          running = false;
+          if (timer) { clearTimeout(timer); timer = null; }
+        },
+        // Triggers an immediate out-of-cycle fetch (e.g. right after the
+        // player joins, submits, etc.) instead of waiting for the next
+        // tick, without ever overlapping an in-flight request.
+        pokeNow() {
+          if (!running) return;
+          if (timer) { clearTimeout(timer); timer = null; }
+          tick();
+        }
+      };
+    }
+
+    let activePoller = null;
+    function stopPolling() {
+      if (activePoller) { activePoller.stop(); activePoller = null; }
+    }
+    window.addEventListener("beforeunload", stopPolling);
+
+    // Resume immediately (once) when the tab becomes visible again,
+    // rather than starting a second polling loop.
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && activePoller) activePoller.pokeNow();
+    });
+
+    // Only ends the session when the backend has explicitly confirmed it
+    // is invalid/expired — never on a network error or other temporary
+    // failure, so auto-refresh/polling can never log the user out.
+    function handleSessionExpired() {
+      stopPolling();
+      StudyBossStorage.clearCurrentRoom();
+      StudyBossAPI.clearLocalSession();
+      showPanel("need-login-panel");
+    }
+
+    function setReconnecting(on) {
+      const hostNote = document.getElementById("host-reconnect-note");
+      const mpNote = document.getElementById("mp-reconnect-note");
+      if (hostNote) hostNote.classList.toggle("hidden", !on);
+      if (mpNote) mpNote.classList.toggle("hidden", !on);
+    }
+
+    // ---------- init / auth gate ----------
+    if (!StudyBossAPI.isLoggedIn()) {
+      showPanel("need-login-panel");
+    } else {
+      showPanel("choice-panel");
+      tryReconnect();
+    }
+
+    // If we refresh mid-battle (or while waiting as host), recover the
+    // active room from a small LocalStorage pointer and immediately pull
+    // the authoritative state instead of losing the battle.
+    async function tryReconnect() {
+      const saved = StudyBossStorage.getCurrentRoom();
+      if (!saved || !saved.roomCode) return;
+      const res = await StudyBossAPI.getBattleState(saved.roomCode);
+      if (!res.success || !res.data) {
+        StudyBossStorage.clearCurrentRoom();
+        return;
+      }
+      currentRoomCode = saved.roomCode;
+      if (res.data.status === "waiting") {
+        document.getElementById("room-code-text").textContent = saved.roomCode;
+        document.getElementById("host-waiting-status").textContent = "WAITING FOR PLAYER...";
+        showPanel("host-waiting-panel");
+        pollHostWaiting();
+      } else if (res.data.status === "active") {
+        startMultiplayerBattle(saved.roomCode);
+      } else {
+        // finished/cancelled — nothing to resume.
+        StudyBossStorage.clearCurrentRoom();
+      }
+    }
+
+    document.getElementById("show-host-btn").addEventListener("click", () => showPanel("host-setup-panel"));
+    document.getElementById("show-join-btn").addEventListener("click", () => showPanel("join-panel"));
+    document.getElementById("host-back-btn").addEventListener("click", () => showPanel("choice-panel"));
+    document.getElementById("join-back-btn").addEventListener("click", () => showPanel("choice-panel"));
+
+    // ================= HOST FLOW =================
+    const hostFileInput = document.getElementById("host-file-input");
+    const hostProcessBtn = document.getElementById("host-process-btn");
+    const hostStatusArea = document.getElementById("host-status-area");
+    const hostSummaryPanel = document.getElementById("host-summary-panel");
+    const hostExamTypeOptions = document.getElementById("host-exam-type-options");
+    const hostExamTypeStatus = document.getElementById("host-exam-type-status");
+    const hostCreateRoomBtn = document.getElementById("host-create-room-btn");
+
+    let hostGeneratedQuestions = [];
+    let hostSelectedExamType = "mixed";
+
+    function selectHostExamType(type) {
+      hostSelectedExamType = type;
+      Array.from(hostExamTypeOptions.querySelectorAll(".option-btn")).forEach((btn) => {
+        btn.classList.toggle("selected", btn.dataset.examType === type);
+      });
+      hostExamTypeStatus.innerHTML = "";
+    }
+    hostExamTypeOptions.querySelectorAll(".option-btn").forEach((btn) => {
+      btn.addEventListener("click", () => selectHostExamType(btn.dataset.examType));
+    });
+
+    hostProcessBtn.addEventListener("click", async () => {
+      hostStatusArea.innerHTML = "";
+      hostSummaryPanel.classList.add("hidden");
+      const file = hostFileInput.files[0];
+      if (!file) {
+        hostStatusArea.innerHTML = `<div class="error-box">Please select a file first.</div>`;
+        return;
+      }
+      hostStatusArea.innerHTML = `<div class="muted text-center">Processing file...</div>`;
+      hostProcessBtn.disabled = true;
+      try {
+        const rawText = await FileHandler.extractText(file);
+        const pairs = TextProcessor.extractTermDefinitionPairs(rawText);
+        const result = QuestionGenerator.generateQuestions(pairs, file.name);
+        if (result.error) {
+          hostStatusArea.innerHTML = `<div class="error-box">${result.error}</div>`;
+          return;
+        }
+        hostGeneratedQuestions = result.questions;
+        hostStatusArea.innerHTML = `<div class="success-box">${result.questions.length} questions generated from ${file.name}.</div>`;
+        selectHostExamType("mixed");
+        hostSummaryPanel.classList.remove("hidden");
+      } catch (err) {
+        hostStatusArea.innerHTML = `<div class="error-box">${err.message || "Error processing file."}</div>`;
+      } finally {
+        hostProcessBtn.disabled = false;
+      }
+    });
+
+    hostCreateRoomBtn.addEventListener("click", async () => {
+      const filtered = QuestionGenerator.filterByExamType(hostGeneratedQuestions, hostSelectedExamType);
+      if (filtered.length < QuestionGenerator.MIN_QUESTIONS_REQUIRED) {
+        hostExamTypeStatus.innerHTML = `<div class="error-box">Not enough questions of this type. Choose another type.</div>`;
+        return;
+      }
+      hostCreateRoomBtn.disabled = true;
+      const res = await StudyBossAPI.createRoom(hostSelectedExamType, filtered);
+      hostCreateRoomBtn.disabled = false;
+      if (!res.success) {
+        hostExamTypeStatus.innerHTML = `<div class="error-box">${res.message || "Could not create room."}</div>`;
+        return;
+      }
+      currentRoomCode = res.data.roomCode;
+      StudyBossStorage.saveCurrentRoom(currentRoomCode);
+      document.getElementById("room-code-text").textContent = currentRoomCode;
+      document.getElementById("host-waiting-status").textContent = "WAITING FOR PLAYER...";
+      showPanel("host-waiting-panel");
+      pollHostWaiting();
+    });
+
+    document.getElementById("cancel-host-btn").addEventListener("click", async () => {
+      stopPolling();
+      if (currentRoomCode) await StudyBossAPI.cancelRoom(currentRoomCode);
+      currentRoomCode = null;
+      StudyBossStorage.clearCurrentRoom();
+      showPanel("choice-panel");
+    });
+
+    // Waiting-room polling: ~1000-1500ms, one non-overlapping loop.
+    function pollHostWaiting() {
+      stopPolling();
+      activePoller = createPoller(async () => {
+        const res = await StudyBossAPI.getRoom(currentRoomCode);
+        if (!res.success) {
+          if (res.error === "INVALID_SESSION") { handleSessionExpired(); return; }
+          // Temporary failure (network/server hiccup) — keep waiting,
+          // just let the person know and retry on the next tick.
+          setReconnecting(true);
+          return;
+        }
+        setReconnecting(false);
+        if (res.data.status === "active") {
+          stopPolling();
+          startMultiplayerBattle(currentRoomCode);
+        } else if (res.data.status === "cancelled") {
+          stopPolling();
+          StudyBossStorage.clearCurrentRoom();
+          showPanel("choice-panel");
+        }
+      }, 1200);
+      activePoller.start();
+    }
+
+    // ================= JOIN FLOW =================
+    const joinCodeInput = document.getElementById("join-code-input");
+    document.getElementById("join-submit-btn").addEventListener("click", async () => {
+      const code = joinCodeInput.value.trim().toUpperCase();
+      const statusArea = document.getElementById("join-status-area");
+      statusArea.innerHTML = "";
+      if (!code) {
+        statusArea.innerHTML = `<div class="error-box">Enter a room code.</div>`;
+        return;
+      }
+      const res = await StudyBossAPI.joinRoom(code);
+      if (!res.success) {
+        const messages = {
+          ROOM_NOT_FOUND: "Room not found.",
+          ROOM_FULL: "Battle is already full or already started.",
+          ROOM_CANCELLED: "This room has been cancelled.",
+          ROOM_EXPIRED: "This room has expired.",
+          CANNOT_JOIN_OWN_ROOM: "You cannot join your own room."
+        };
+        statusArea.innerHTML = `<div class="error-box">${messages[res.error] || res.message || "Could not join room."}</div>`;
+        return;
+      }
+      currentRoomCode = code;
+      StudyBossStorage.saveCurrentRoom(code);
+      startMultiplayerBattle(code);
+    });
+
+    // ================= MULTIPLAYER BATTLE =================
+    const mpYouName = document.getElementById("mp-you-name");
+    const mpOppName = document.getElementById("mp-opp-name");
+    const mpYouSprite = document.getElementById("mp-you-sprite");
+    const mpOppSprite = document.getElementById("mp-opp-sprite");
+    const mpYouHpBar = document.getElementById("mp-you-hp-bar");
+    const mpYouHpText = document.getElementById("mp-you-hp-text");
+    const mpOppHpBar = document.getElementById("mp-opp-hp-bar");
+    const mpOppHpText = document.getElementById("mp-opp-hp-text");
+    const mpQuestionProgress = document.getElementById("mp-question-progress");
+    const mpQuestionPrompt = document.getElementById("mp-question-prompt");
+    const mpMcOptions = document.getElementById("mp-mc-options");
+    const mpIdInput = document.getElementById("mp-identification-input");
+    const mpIdAnswer = document.getElementById("mp-identification-answer");
+    const mpSubmitId = document.getElementById("mp-submit-identification");
+    const mpTfOptions = document.getElementById("mp-tf-options");
+    const mpFeedback = document.getElementById("mp-feedback-banner");
+
+    let mySide = null; // "host" | "joiner"
+    let lastRenderedRound = null;
+    let answeringLocked = false;
+
+    function hideAllMpInputs() {
+      mpMcOptions.classList.add("hidden");
+      mpMcOptions.innerHTML = "";
+      mpIdInput.classList.add("hidden");
+      mpTfOptions.classList.add("hidden");
+      mpFeedback.className = "feedback-banner";
+      mpFeedback.textContent = "";
+      mpIdAnswer.value = "";
+      Array.from(mpTfOptions.querySelectorAll(".option-btn")).forEach((btn) => {
+        btn.classList.remove("correct", "wrong");
+        btn.disabled = false;
+      });
+    }
+
+    function startMultiplayerBattle(roomCode) {
+      lastRenderedRound = null;
+      answeringLocked = false;
+      showPanel("mp-battle-panel");
+      StudyBossStorage.saveCurrentRoom(roomCode);
+      stopPolling();
+      // Active battle polling: ~600-800ms, one non-overlapping loop.
+      activePoller = createPoller(() => pollBattle(roomCode), 700);
+      activePoller.start();
+    }
+
+    async function pollBattle(roomCode) {
+      const res = await StudyBossAPI.getBattleState(roomCode);
+      if (!res.success) {
+        if (res.error === "INVALID_SESSION") { handleSessionExpired(); return; }
+        // Temporary failure — keep the last valid state on screen, show
+        // a reconnecting hint, and just retry on the next tick.
+        setReconnecting(true);
+        return;
+      }
+      setReconnecting(false);
+      const data = res.data;
+      const session = StudyBossAPI.getSession();
+      mySide = data.hostUserId === session.userId ? "host" : "joiner";
+
+      const youName = mySide === "host" ? data.hostDisplayName : data.joinerDisplayName;
+      const oppName = mySide === "host" ? data.joinerDisplayName : data.hostDisplayName;
+      const youHP = mySide === "host" ? data.hostHP : data.joinerHP;
+      const oppHP = mySide === "host" ? data.joinerHP : data.hostHP;
+      const youHero = mySide === "host" ? data.hostHero : data.joinerHero;
+      const oppHero = mySide === "host" ? data.joinerHero : data.hostHero;
+
+      mpYouName.textContent = youName || "You";
+      mpOppName.textContent = oppName || "Opponent";
+      mpYouSprite.innerHTML = HeroSystem.renderSvg(youHero || HeroSystem.load(), 96);
+      mpOppSprite.innerHTML = HeroSystem.renderSvg(oppHero || HeroSystem.DEFAULT_HERO, 96);
+
+      const youPct = Math.round((youHP / 100) * 100);
+      const oppPct = Math.round((oppHP / 100) * 100);
+      mpYouHpBar.style.width = youPct + "%";
+      mpOppHpBar.style.width = oppPct + "%";
+      mpYouHpText.textContent = `${youHP}/100`;
+      mpOppHpText.textContent = `${oppHP}/100`;
+      mpYouHpBar.classList.toggle("low", youPct <= 25);
+      mpOppHpBar.classList.toggle("low", oppPct <= 25);
+
+      if (data.status === "finished") {
+        stopPolling();
+        StudyBossStorage.clearCurrentRoom();
+        const won = data.winnerUserId === session.userId;
+        document.getElementById("mp-result-title").textContent = won ? "VICTORY!" : "DEFEAT...";
+        document.getElementById("mp-result-sub").textContent = won
+          ? "You defeated your opponent!"
+          : "Your opponent was victorious this time.";
+        showPanel("mp-result-panel");
+        return;
+      }
+
+      const roundKey = data.roundId + ":" + data.currentIndex;
+      if (roundKey !== lastRenderedRound) {
+        lastRenderedRound = roundKey;
+        answeringLocked = data.youSubmittedThisRound;
+        renderMpQuestion(data);
+      } else if (data.youSubmittedThisRound && !answeringLocked) {
+        answeringLocked = true;
+        lockMpInputs();
+      }
+    }
+
+    function lockMpInputs() {
+      Array.from(mpMcOptions.querySelectorAll(".option-btn")).forEach((b) => (b.disabled = true));
+      Array.from(mpTfOptions.querySelectorAll(".option-btn")).forEach((b) => (b.disabled = true));
+      mpSubmitId.disabled = true;
+      if (!mpFeedback.textContent) {
+        mpFeedback.className = "feedback-banner";
+        mpFeedback.textContent = "Answer submitted. Waiting for result...";
+      }
+    }
+
+    function renderMpQuestion(data) {
+      answeringLocked = data.youSubmittedThisRound;
+      hideAllMpInputs();
+      mpQuestionProgress.textContent = `Question ${data.currentIndex + 1} of ${data.totalQuestions}`;
+      if (!data.question) return;
+      mpQuestionPrompt.textContent = data.question.prompt;
+
+      if (data.question.type === "multiple-choice") {
+        mpMcOptions.classList.remove("hidden");
+        (data.question.options || []).forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.className = "option-btn";
+          btn.textContent = opt;
+          btn.disabled = answeringLocked;
+          btn.addEventListener("click", () => submitMpAnswer(opt));
+          mpMcOptions.appendChild(btn);
+        });
+      } else if (data.question.type === "identification") {
+        mpIdInput.classList.remove("hidden");
+        mpSubmitId.disabled = answeringLocked;
+        mpSubmitId.onclick = () => submitMpAnswer(mpIdAnswer.value);
+      } else if (data.question.type === "true-false") {
+        mpTfOptions.classList.remove("hidden");
+        Array.from(mpTfOptions.querySelectorAll(".option-btn")).forEach((btn) => {
+          btn.disabled = answeringLocked;
+          btn.onclick = () => submitMpAnswer(btn.dataset.answer);
+        });
+      }
+
+      if (answeringLocked) lockMpInputs();
+    }
+
+    async function submitMpAnswer(answer) {
+      if (answeringLocked) return;
+      answeringLocked = true;
+      lockMpInputs();
+
+      const res = await StudyBossAPI.submitAnswer(currentRoomCode, lastRenderedRound.split(":")[1] * 1, answer);
+      if (!res.success) {
+        if (res.error === "INVALID_SESSION") { handleSessionExpired(); return; }
+        mpFeedback.className = "feedback-banner wrong";
+        mpFeedback.textContent = res.message || "Could not submit answer.";
+        // Let the guarded poller pick this back up on its own schedule
+        // rather than risking a duplicate/overlapping request here.
+        return;
+      }
+      mpFeedback.className = "feedback-banner " + (res.data.isCorrect ? "correct" : "wrong");
+      mpFeedback.textContent = res.data.isCorrect
+        ? (res.data.dealtDamage ? "CORRECT! You landed the hit!" : "Correct, but your opponent was faster.")
+        : "Wrong answer. Waiting to see if your opponent can answer...";
+
+      // Fetch the newest authoritative state right away (HP, next
+      // question, round resolution) instead of waiting for the next poll.
+      if (activePoller) activePoller.pokeNow();
+    }
+  </script>
+</body>
+</html>

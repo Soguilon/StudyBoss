@@ -1,0 +1,53 @@
+/* ==========================================================
+   responsive.css
+   Mobile-first responsive tweaks. Base styles in style.css
+   already work reasonably at small widths; this file refines
+   spacing/layout at various breakpoints.
+   ========================================================== */
+
+/* Extra small phones (320px - 359px) */
+@media (max-width: 359px) {
+  body { font-size: 17px; }
+  h1 { font-size: 18px; }
+  .top-bar .logo { font-size: 12px; }
+  .top-bar nav a { font-size: 8px; margin-left: 8px; }
+  .options-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: 1fr; }
+  .pixel-panel { padding: 14px; }
+}
+
+/* Small phones (360px - 480px) */
+@media (min-width: 360px) and (max-width: 480px) {
+  .options-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Larger phones / small tablets (481px - 767px) */
+@media (min-width: 481px) and (max-width: 767px) {
+  .options-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* Tablets and up (768px+) */
+@media (min-width: 768px) {
+  .page-wrap { padding: 24px; }
+  .pixel-panel { padding: 28px; }
+  .battle-arena { flex-direction: row; }
+  .combatant { flex: 1; }
+}
+
+/* Prevent any horizontal scrolling regardless of breakpoint */
+html, body {
+  overflow-x: hidden;
+  width: 100%;
+}
+
+img, svg, .boss-sprite, .player-sprite {
+  max-width: 100%;
+}
+
+/* Ensure tap targets stay comfortably sized on touch devices */
+@media (pointer: coarse) {
+  .pixel-btn, .option-btn {
+    min-height: 44px;
+  }
+}

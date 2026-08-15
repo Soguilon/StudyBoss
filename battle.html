@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Battle — Study Boss</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-page="battle">
+
+  <header class="top-bar">
+    <a href="index.html" class="logo">STUDY BOSS</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="upload.html">Upload</a>
+      <a href="review.html">Review</a>
+      <a href="online.html">Online</a>
+      <a href="login.html" id="nav-account-link">Login</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+
+    <div id="no-battle-msg" class="pixel-panel hidden text-center">
+      <h2>NO ACTIVE BATTLE</h2>
+      <p class="muted">Upload a study material first to generate questions.</p>
+      <a href="upload.html" class="pixel-btn">GO TO UPLOAD</a>
+    </div>
+
+    <div id="battle-area" class="hidden">
+      <div class="battle-arena">
+        <div class="combatant">
+          <h3 id="boss-name">Boss</h3>
+          <div class="boss-sprite" id="boss-sprite" aria-hidden="true"></div>
+          <div class="hp-label"><span>BOSS HP</span><span id="boss-hp-text">100/100</span></div>
+          <div class="hp-bar-container"><div class="hp-bar-fill" id="boss-hp-bar" style="width:100%"></div></div>
+        </div>
+
+        <div class="combatant">
+          <h3>You</h3>
+          <div class="player-sprite" id="player-sprite" aria-hidden="true"></div>
+          <div class="hp-label"><span>PLAYER HP</span><span id="player-hp-text">100/100</span></div>
+          <div class="hp-bar-container"><div class="hp-bar-fill" id="player-hp-bar" style="width:100%"></div></div>
+        </div>
+      </div>
+
+      <div class="question-box" style="margin-top:16px;">
+        <h3 id="question-progress">Question 1</h3>
+        <p id="question-prompt" style="font-size:19px;"></p>
+
+        <div id="mc-options" class="options-grid hidden"></div>
+
+        <div id="identification-input" class="hidden" style="margin-top:12px;">
+          <input type="text" id="identification-answer" placeholder="Type your answer...">
+          <button class="pixel-btn full" id="submit-identification" style="margin-top:10px;">SUBMIT</button>
+        </div>
+
+        <div id="tf-options" class="options-grid hidden">
+          <button class="option-btn" data-answer="True">TRUE</button>
+          <button class="option-btn" data-answer="False">FALSE</button>
+        </div>
+
+        <div class="feedback-banner" id="feedback-banner"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    Study Boss &mdash; a rule-based, no-AI study game.
+  </footer>
+
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/bosses.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/battle.js"></script>
+  <script>
+    const noBattleMsg = document.getElementById("no-battle-msg");
+    const bossNameEl = document.getElementById("boss-name");
+    const bossSpriteEl = document.getElementById("boss-sprite");
+    const playerSpriteEl = document.getElementById("player-sprite");
+    const battleArea = document.getElementById("battle-area");
+    const bossHpBar = document.getElementById("boss-hp-bar");
+    const bossHpText = document.getElementById("boss-hp-text");
+    const playerHpBar = document.getElementById("player-hp-bar");
+    const playerHpText = document.getElementById("player-hp-text");
+    const questionProgress = document.getElementById("question-progress");
+    const questionPrompt = document.getElementById("question-prompt");
+    const mcOptions = document.getElementById("mc-options");
+    const identificationInput = document.getElementById("identification-input");
+    const identificationAnswer = document.getElementById("identification-answer");
+    const submitIdentification = document.getElementById("submit-identification");
+    const tfOptions = document.getElementById("tf-options");
+    const feedbackBanner = document.getElementById("feedback-banner");
+
+    let answering = true;
+
+    function updateHpBars(state) {
+      const bossPct = Math.round((state.bossHP / Battle.MAX_HP) * 100);
+      const playerPct = Math.round((state.playerHP / Battle.MAX_HP) * 100);
+      bossHpBar.style.width = bossPct + "%";
+      playerHpBar.style.width = playerPct + "%";
+      bossHpText.textContent = `${state.bossHP}/${Battle.MAX_HP}`;
+      playerHpText.textContent = `${state.playerHP}/${Battle.MAX_HP}`;
+      bossHpBar.classList.toggle("low", bossPct <= 25);
+      playerHpBar.classList.toggle("low", playerPct <= 25);
+    }
+
+    function hideAllAnswerInputs() {
+      mcOptions.classList.add("hidden");
+      identificationInput.classList.add("hidden");
+      tfOptions.classList.add("hidden");
+      mcOptions.innerHTML = "";
+      feedbackBanner.className = "feedback-banner";
+      feedbackBanner.textContent = "";
+      identificationAnswer.value = "";
+
+      // True/False buttons live in static HTML (unlike MC options, which are
+      // rebuilt from scratch each question) so their selected/disabled state
+      // from the previous question must be reset explicitly here, before the
+      // next question renders. This is the fix for the TF state-carry bug.
+      Array.from(tfOptions.querySelectorAll(".option-btn")).forEach((btn) => {
+        btn.classList.remove("correct", "wrong");
+        btn.disabled = false;
+      });
+    }
+
+    function renderQuestion() {
+      answering = true;
+      const state = Battle.getState();
+      const question = Battle.getCurrentQuestion();
+
+      if (!question) return;
+
+      questionProgress.textContent = `Question ${state.currentIndex + 1}`;
+      questionPrompt.textContent = question.prompt;
+      hideAllAnswerInputs();
+
+      if (question.type === "multiple-choice") {
+        mcOptions.classList.remove("hidden");
+        question.options.forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.className = "option-btn";
+          btn.textContent = opt;
+          btn.addEventListener("click", () => handleAnswer(opt, btn));
+          mcOptions.appendChild(btn);
+        });
+      } else if (question.type === "identification") {
+        identificationInput.classList.remove("hidden");
+        submitIdentification.onclick = () => handleAnswer(identificationAnswer.value, null);
+      } else if (question.type === "true-false") {
+        tfOptions.classList.remove("hidden");
+        Array.from(tfOptions.querySelectorAll(".option-btn")).forEach((btn) => {
+          btn.onclick = () => handleAnswer(btn.dataset.answer, btn);
+        });
+      }
+    }
+
+    function handleAnswer(userAnswer, clickedBtn) {
+      if (!answering) return;
+      answering = false;
+
+      const question = Battle.getCurrentQuestion();
+      const result = Battle.submitAnswer(userAnswer);
+      if (!result) return;
+
+      updateHpBars(Battle.getState());
+
+      // Visual feedback on buttons for MC / True-False
+      const buttons = mcOptions.classList.contains("hidden")
+        ? Array.from(tfOptions.querySelectorAll(".option-btn"))
+        : Array.from(mcOptions.querySelectorAll(".option-btn"));
+
+      buttons.forEach((btn) => {
+        btn.disabled = true;
+        if (btn.textContent === question.correctAnswer || btn.dataset.answer === question.correctAnswer) {
+          btn.classList.add("correct");
+        } else if (btn === clickedBtn) {
+          btn.classList.add("wrong");
+        }
+      });
+
+      if (result.isCorrect) {
+        feedbackBanner.className = "feedback-banner correct";
+        feedbackBanner.textContent = `CORRECT! Boss loses ${result.damage} HP.`;
+      } else {
+        feedbackBanner.className = "feedback-banner wrong";
+        feedbackBanner.textContent = `WRONG! Correct answer: ${result.correctAnswer}. You lose ${result.damage} HP.`;
+      }
+
+      submitIdentification.disabled = true;
+
+      setTimeout(() => {
+        submitIdentification.disabled = false;
+        if (result.finished) {
+          window.location.href = "results.html";
+        } else {
+          renderQuestion();
+        }
+      }, 1400);
+    }
+
+    // ---- Init ----
+    const initialQuestions = StudyBossStorage.getQuestions();
+    const savedBattle = StudyBossStorage.getBattleState();
+
+    if ((!savedBattle || savedBattle.questions.length === 0) && initialQuestions.length === 0) {
+      noBattleMsg.classList.remove("hidden");
+      battleArea.classList.add("hidden");
+    } else {
+      noBattleMsg.classList.add("hidden");
+      battleArea.classList.remove("hidden");
+      const state = Battle.init();
+      bossNameEl.textContent = state.bossName;
+      bossSpriteEl.innerHTML = BossSystem.renderSvg(state.bossId, 96);
+
+      // Render immediately from the local cache so there's no flash of
+      // the default hero, then refresh from the account (source of
+      // truth for logged-in users) in case the cache is stale/absent.
+      playerSpriteEl.innerHTML = HeroSystem.renderSvg(HeroSystem.load(), 96);
+      if (window.StudyBossAPI && StudyBossAPI.isLoggedIn()) {
+        HeroSystem.syncFromAccount().then((res) => {
+          playerSpriteEl.innerHTML = HeroSystem.renderSvg(res.hero, 96);
+        });
+      }
+
+      updateHpBars(state);
+      renderQuestion();
+    }
+  </script>
+  <script src="js/authNav.js"></script>
+</body>
+</html>

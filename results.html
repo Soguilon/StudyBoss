@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Results — Study Boss</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-page="results">
+
+  <header class="top-bar">
+    <a href="index.html" class="logo">STUDY BOSS</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="upload.html">Upload</a>
+      <a href="review.html">Review</a>
+      <a href="online.html">Online</a>
+      <a href="login.html" id="nav-account-link">Login</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+
+    <section class="pixel-panel text-center" id="result-panel">
+      <h1 id="result-title">RESULTS</h1>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="value" id="res-correct">0</div>
+          <div class="label">Correct Answers</div>
+        </div>
+        <div class="stat-box">
+          <div class="value" id="res-wrong">0</div>
+          <div class="label">Wrong Answers</div>
+        </div>
+        <div class="stat-box">
+          <div class="value" id="res-accuracy">0%</div>
+          <div class="label">Accuracy</div>
+        </div>
+      </div>
+
+      <p class="muted">Total Questions: <span id="res-total">0</span></p>
+
+      <div class="btn-row" id="result-actions"></div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    Study Boss &mdash; a rule-based, no-AI study game.
+  </footer>
+
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/battle.js"></script>
+  <script>
+    const summary = Battle.endAndClear();
+    const resultTitle = document.getElementById("result-title");
+    const resultActions = document.getElementById("result-actions");
+
+    if (!summary) {
+      resultTitle.textContent = "NO BATTLE DATA";
+      resultActions.innerHTML = '<a href="index.html" class="pixel-btn">RETURN HOME</a>';
+    } else {
+      document.getElementById("res-correct").textContent = summary.correctCount;
+      document.getElementById("res-wrong").textContent = summary.wrongCount;
+      document.getElementById("res-accuracy").textContent = summary.accuracy + "%";
+      document.getElementById("res-total").textContent = summary.total;
+
+      if (summary.result === "victory") {
+        resultTitle.textContent = "BOSS DEFEATED!";
+        resultActions.innerHTML = `
+          <a href="upload.html" class="pixel-btn">PLAY AGAIN</a>
+          <a href="index.html" class="pixel-btn secondary">RETURN HOME</a>
+        `;
+      } else {
+        resultTitle.textContent = "YOU WERE DEFEATED";
+        resultActions.innerHTML = `
+          <a href="upload.html" class="pixel-btn">TRY AGAIN</a>
+          <a href="review.html" class="pixel-btn secondary">REVIEW MISTAKES</a>
+          <a href="index.html" class="pixel-btn secondary">RETURN HOME</a>
+        `;
+      }
+    }
+  </script>
+  <script src="js/authNav.js"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Boss</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-page="home">
+
+  <header class="top-bar">
+    <a href="index.html" class="logo">STUDY BOSS</a>
+    <nav>
+      <a href="index.html" class="active">Home</a>
+      <a href="upload.html">Upload</a>
+      <a href="review.html">Review</a>
+      <a href="online.html">Online</a>
+      <a href="login.html" id="nav-account-link">Login</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+
+    <section class="pixel-panel text-center">
+      <h1>STUDY BOSS</h1>
+      <p class="muted">Defeat the Knowledge Beast with the power of your own notes.</p>
+      <a href="upload.html" class="pixel-btn full">START STUDYING</a>
+    </section>
+
+    <section class="pixel-panel">
+      <h2>Customize Hero</h2>
+      <div class="hero-preview-wrap">
+        <div class="hero-preview" id="hero-preview"></div>
+      </div>
+
+      <div class="customize-group">
+        <h4>GENDER</h4>
+        <div class="swatch-row" id="gender-swatches"></div>
+      </div>
+
+      <div class="customize-group">
+        <h4>SKIN TONE</h4>
+        <div class="swatch-row" id="skin-swatches"></div>
+      </div>
+
+      <div class="customize-group">
+        <h4>OUTFIT COLOR</h4>
+        <div class="swatch-row" id="outfit-swatches"></div>
+      </div>
+
+      <div class="customize-group">
+        <h4>HAIR STYLE</h4>
+        <div class="swatch-row" id="hairstyle-swatches"></div>
+      </div>
+
+      <div class="customize-group">
+        <h4>HAIR COLOR</h4>
+        <div class="swatch-row" id="haircolor-swatches"></div>
+      </div>
+
+      <button class="pixel-btn full" id="save-hero-btn">SAVE HERO</button>
+    </section>
+
+    <section class="pixel-panel">
+      <h2>Your Stats</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="value" id="stat-answered">0</div>
+          <div class="label">Questions Answered</div>
+        </div>
+        <div class="stat-box">
+          <div class="value" id="stat-accuracy">0%</div>
+          <div class="label">Overall Accuracy</div>
+        </div>
+        <div class="stat-box">
+          <div class="value" id="stat-bosses">0</div>
+          <div class="label">Bosses Defeated</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pixel-panel">
+      <h2>Recent Study Materials</h2>
+      <ul class="plain-list" id="recent-materials">
+        <li class="empty-item">No study materials uploaded yet.</li>
+      </ul>
+    </section>
+
+    <section class="pixel-panel">
+      <h2>Battle History</h2>
+      <div id="battle-history-list">
+        <p class="muted">No battle records yet.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    Study Boss &mdash; a rule-based, no-AI study game.
+  </footer>
+
+  <script src="js/storage.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/customize.js"></script>
+  <script src="js/authNav.js"></script>
+</body>
+</html>

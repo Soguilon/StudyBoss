@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upload — Study Boss</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+
+<!-- pdf.js for PDF text extraction -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<!-- mammoth.js for DOCX text extraction -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+</head>
+<body data-page="upload">
+
+  <header class="top-bar">
+    <a href="index.html" class="logo">STUDY BOSS</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="upload.html" class="active">Upload</a>
+      <a href="review.html">Review</a>
+      <a href="online.html">Online</a>
+      <a href="login.html" id="nav-account-link">Login</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+
+    <section class="pixel-panel">
+      <h1>UPLOAD STUDY MATERIAL</h1>
+      <p class="muted">Supported files: TXT, PDF, DOCX. Works best with "Term: Definition" style notes.</p>
+
+      <div class="file-input-wrap">
+        <input type="file" id="file-input" accept=".txt,.pdf,.docx">
+      </div>
+
+      <button class="pixel-btn full" id="process-btn">PROCESS FILE</button>
+
+      <div id="status-area"></div>
+    </section>
+
+    <section class="pixel-panel hidden" id="summary-panel">
+      <h2>Processing Summary</h2>
+      <ul class="plain-list">
+        <li>FILE NAME: <span id="summary-filename"></span></li>
+        <li>TERMS DETECTED: <span id="summary-terms"></span></li>
+        <li>QUESTIONS GENERATED: <span id="summary-questions"></span></li>
+      </ul>
+
+      <h2 style="margin-top:18px;">Select Exam Type</h2>
+      <div class="options-grid" id="exam-type-options">
+        <button class="option-btn" data-exam-type="multiple-choice">MULTIPLE CHOICE</button>
+        <button class="option-btn" data-exam-type="identification">IDENTIFICATION</button>
+        <button class="option-btn" data-exam-type="true-false">TRUE / FALSE</button>
+        <button class="option-btn" data-exam-type="mixed">MIXED</button>
+      </div>
+
+      <div id="exam-type-status"></div>
+
+      <div class="btn-row">
+        <button class="pixel-btn full" id="start-battle-btn">START BATTLE</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    Study Boss &mdash; a rule-based, no-AI study game.
+  </footer>
+
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/fileHandler.js"></script>
+  <script src="js/textProcessor.js"></script>
+  <script src="js/questionGenerator.js"></script>
+  <script>
+    const fileInput = document.getElementById("file-input");
+    const processBtn = document.getElementById("process-btn");
+    const statusArea = document.getElementById("status-area");
+    const summaryPanel = document.getElementById("summary-panel");
+    const startBattleBtn = document.getElementById("start-battle-btn");
+    const examTypeOptions = document.getElementById("exam-type-options");
+    const examTypeStatus = document.getElementById("exam-type-status");
+
+    let generatedQuestions = []; // full pool from the most recently processed file
+    let selectedExamType = "mixed"; // sensible default: always has enough questions
+
+    function selectExamType(type) {
+      selectedExamType = type;
+      Array.from(examTypeOptions.querySelectorAll(".option-btn")).forEach((btn) => {
+        btn.classList.toggle("selected", btn.dataset.examType === type);
+      });
+      examTypeStatus.innerHTML = "";
+    }
+
+    examTypeOptions.querySelectorAll(".option-btn").forEach((btn) => {
+      btn.addEventListener("click", () => selectExamType(btn.dataset.examType));
+    });
+
+    function showError(message) {
+      statusArea.innerHTML = `<div class="error-box">${message}</div>`;
+      summaryPanel.classList.add("hidden");
+    }
+
+    function showProcessing() {
+      statusArea.innerHTML = `<div class="muted text-center">Processing file...</div>`;
+    }
+
+    function clearStatus() {
+      statusArea.innerHTML = "";
+    }
+
+    processBtn.addEventListener("click", async () => {
+      clearStatus();
+      summaryPanel.classList.add("hidden");
+
+      const file = fileInput.files[0];
+      if (!file) {
+        showError("Please select a file first.");
+        return;
+      }
+
+      showProcessing();
+      processBtn.disabled = true;
+
+      try {
+        const rawText = await FileHandler.extractText(file);
+        const pairs = TextProcessor.extractTermDefinitionPairs(rawText);
+        const result = QuestionGenerator.generateQuestions(pairs, file.name);
+
+        if (result.error) {
+          showError(result.error);
+          processBtn.disabled = false;
+          return;
+        }
+
+        // Save generated questions and material metadata for later use.
+        generatedQuestions = result.questions;
+        StudyBossStorage.addMaterial({
+          fileName: file.name,
+          questionsGenerated: result.questions.length,
+          termsDetected: result.termsDetected,
+          dateAdded: new Date().toISOString()
+        });
+
+        clearStatus();
+        document.getElementById("summary-filename").textContent = file.name;
+        document.getElementById("summary-terms").textContent = result.termsDetected;
+        document.getElementById("summary-questions").textContent = result.questions.length;
+        selectExamType("mixed");
+        summaryPanel.classList.remove("hidden");
+      } catch (err) {
+        showError(err.message || "An unexpected error occurred while processing the file.");
+      } finally {
+        processBtn.disabled = false;
+      }
+    });
+
+    startBattleBtn.addEventListener("click", () => {
+      const filtered = QuestionGenerator.filterByExamType(generatedQuestions, selectedExamType);
+
+      if (filtered.length < QuestionGenerator.MIN_QUESTIONS_REQUIRED) {
+        const label = QuestionGenerator.EXAM_TYPE_LABELS[selectedExamType] || selectedExamType;
+        examTypeStatus.innerHTML = `<div class="error-box">
+          Not enough ${label} questions.<br>
+          Only ${filtered.length} valid ${label} question${filtered.length === 1 ? "" : "s"} were generated from this material.<br>
+          Choose another exam type or use a different study material.
+        </div>`;
+        return;
+      }
+
+      examTypeStatus.innerHTML = "";
+
+      // Save the filtered question set and the chosen exam type, then
+      // clear any previous battle state so a fresh battle begins.
+      StudyBossStorage.saveQuestions(filtered);
+      StudyBossStorage.saveExamType(selectedExamType);
+      StudyBossStorage.clearBattleState();
+      window.location.href = "battle.html";
+    });
+  </script>
+  <script src="js/authNav.js"></script>
+</body>
+</html>
